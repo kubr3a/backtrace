@@ -27,23 +27,31 @@ Sunucuya ayrıca Node.js, Nginx veya veritabanı kurmana **gerek yok**; hepsi Do
 
 ## 0. Başlamadan önce elinde olması gerekenler
 
-- Organizasyonun özelden gönderdiği **sunucu IP adresi**, **kullanıcı adı** ve **şifre**
-- **Takım numaran** (`group1` … `group13`). Aşağıda `groupX` yazan her yeri kendi numaranla değiştir.
+- Sunucu: **group3.gdgoncampusyu.com** (IP: `5.222.92.74`), kullanıcı: **root**
+- Sunucu **şifresi**: organizasyonun özelden gönderdiği mesajda. Şifreyi bu repoya veya herhangi bir dosyaya yazma.
 - GitHub reposunun **public** olması (kurallar gereği 19:00'da zaten public olmalı; şimdiden public yaparsan sunucuda şifresiz `git clone` yapabilirsin).
 - `ANTHROPIC_API_KEY` (sponsorun verdiği LLM API anahtarı). Notion kullanacaksanız `NOTION_TOKEN` ve `NOTION_PARENT_PAGE_ID`.
 
 ## 1. Sunucuya bağlan (SSH)
 
-Windows'ta **PowerShell**'i aç ve yaz (`KULLANICI` ve `IP` yerine sana verilenleri koy):
+Windows'ta **PowerShell**'i aç ve yaz:
 
 ```powershell
-ssh KULLANICI@IP
+ssh root@group3.gdgoncampusyu.com
+```
+
+Alan adı çalışmazsa IP adresiyle bağlan:
+
+```powershell
+ssh root@5.222.92.74
 ```
 
 - İlk bağlantıda `Are you sure you want to continue connecting (yes/no)?` sorulur → `yes` yaz, Enter.
 - Şifre sorulduğunda yaz ve Enter'a bas. **Yazarken ekranda hiçbir şey görünmez**, bu normaldir.
-- Komut satırı `KULLANICI@sunucu-adi:~$` gibi görünüyorsa artık sunucunun içindesin. Bundan sonraki tüm komutlar sunucuda çalışır.
+- Komut satırı `root@sunucu-adi:~#` gibi görünüyorsa artık sunucunun içindesin. Bundan sonraki tüm komutlar sunucuda çalışır.
 
+> `root` kullanıcısı olduğun için komutlardaki `sudo` aslında gerekmez, ama zararı da yok; komutları olduğu gibi kopyalayabilirsin.
+>
 > Bağlantıdan çıkmak için `exit` yazman yeterli. Container'lar arka planda çalışmaya devam eder.
 
 ## 2. Docker'ı kur
@@ -59,17 +67,6 @@ Docker'ın resmi kurulum betiği ile Docker + Docker Compose'u kur:
 
 ```bash
 curl -fsSL https://get.docker.com | sudo sh
-```
-
-Her komutun başına `sudo` yazmamak için kullanıcını `docker` grubuna ekle, sonra **çıkıp tekrar bağlan**:
-
-```bash
-sudo usermod -aG docker $USER
-exit
-```
-
-```powershell
-ssh KULLANICI@IP
 ```
 
 Kurulumu doğrula (ikisi de versiyon yazmalı):
@@ -182,7 +179,7 @@ curl -I http://localhost
 
 `HTTP/1.1 200 OK` dönmeli. Son olarak tarayıcıdan aç:
 
-**http://groupX.gdgoncampusyu.com**
+**http://group3.gdgoncampusyu.com**
 
 LLM ve Notion anahtarlarının çalıştığını doğrulamak için:
 
@@ -226,7 +223,6 @@ varsa container açılırken `prisma db push` otomatik uygular.
 | Tarayıcıda site açılmıyor (zaman aşımı) | `sudo ufw status` ile 80 açık mı bak. `docker compose ps` ile nginx `Up` mı bak. |
 | `502 Bad Gateway` | Uygulama henüz açılmadı veya çöktü. `docker compose logs app` ile hatayı oku. |
 | `Bind for 0.0.0.0:80 failed: port is already allocated` | 80 portunu başka bir servis tutuyor → Adım 2'deki "80 portu dolu mu?" kısmı. |
-| `permission denied ... docker.sock` | `docker` grubuna eklendikten sonra çıkıp tekrar bağlanmadın (Adım 2). |
 | Uygulamada "LLM API is not configured" | `.env` içinde `ANTHROPIC_API_KEY` boş. Düzelt, sonra `docker compose up -d --force-recreate app`. |
 | `LLM request failed (401/403)` | API anahtarı hatalı veya limiti doldu → organizasyona bildir. |
 | Büyük `conversations.json` yüklerken `413` | Nginx limiti 100 MB. Gerekirse `nginx/default.conf` içindeki `client_max_body_size` değerini artır, `docker compose restart nginx`. |
@@ -234,7 +230,7 @@ varsa container açılırken `prisma db push` otomatik uygular.
 
 ## 11. Teslim öncesi kontrol listesi (18:30)
 
-- [ ] `http://groupX.gdgoncampusyu.com` başka bir cihazdan / mobil veriden açılıyor
+- [ ] `http://group3.gdgoncampusyu.com` başka bir cihazdan / mobil veriden açılıyor
 - [ ] Import, Studio ve not oluşturma canlıda gerçek LLM yanıtıyla çalışıyor
 - [ ] `docker compose ps` → iki servis de `Up`
 - [ ] GitHub reposu **public**, `.env` repoda **yok** (`git ls-files | grep .env` sadece `.env.example` göstermeli)
