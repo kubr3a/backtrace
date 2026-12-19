@@ -2,29 +2,40 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Volume2, X } from "lucide-react";
 import { daysLabel, daysUntil } from "@/lib/exams";
 
 export const EXAM_SONG = "/audio/kanimiz-dondu.mp3";
 
 export function ExamAlert({ exam }: { exam: { id: string; title: string; date: string } | null }) {
+  const pathname = usePathname();
   const audioRef = useRef<HTMLAudioElement>(null);
-  const [visible, setVisible] = useState(false);
+  const [dismissed, setDismissed] = useState(true);
   const [needsTap, setNeedsTap] = useState(false);
   const [hasSong, setHasSong] = useState(true);
 
   const dismissKey = exam ? `exam-alert-dismissed-${exam.id}-${new Date().toDateString()}` : "";
+  const show = Boolean(exam) && pathname === "/" && !dismissed;
 
   useEffect(() => {
-    if (!exam || sessionStorage.getItem(dismissKey)) return;
-    setVisible(true);
-    audioRef.current?.play().catch(() => setNeedsTap(true));
+    if (!exam) return;
+    setDismissed(Boolean(sessionStorage.getItem(dismissKey)));
   }, [exam, dismissKey]);
 
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (show) {
+      audio.play().catch(() => setNeedsTap(true));
+    } else {
+      audio.pause();
+    }
+  }, [show]);
+
   function close() {
-    audioRef.current?.pause();
     sessionStorage.setItem(dismissKey, "1");
-    setVisible(false);
+    setDismissed(true);
   }
 
   if (!exam) return null;
@@ -33,7 +44,7 @@ export function ExamAlert({ exam }: { exam: { id: string; title: string; date: s
   return (
     <>
       <audio ref={audioRef} src={EXAM_SONG} preload="auto" loop onError={() => setHasSong(false)} />
-      {visible && (
+      {show && (
         <div className="fixed bottom-4 right-4 z-50 w-72 cozy-card border-2 border-frame bg-warning-soft p-4 shadow-lg">
           <button
             onClick={close}

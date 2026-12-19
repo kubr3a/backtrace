@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { parseChatGPTExport } from "@/lib/importer";
+import { parseChatGPTExport, readExportZip } from "@/lib/importer";
 import { chatJSON } from "@/lib/llm";
 import { classificationSchema } from "@/lib/schemas";
 
@@ -18,7 +18,10 @@ export async function POST(req: NextRequest) {
 
     let parsed;
     try {
-      parsed = parseChatGPTExport(JSON.parse(await file.text()));
+      const raw = file.name.toLowerCase().endsWith(".zip")
+        ? await readExportZip(await file.arrayBuffer())
+        : JSON.parse(await file.text());
+      parsed = parseChatGPTExport(raw);
     } catch (e) {
       return NextResponse.json(
         { error: `Could not parse file: ${e instanceof Error ? e.message : "invalid JSON"}` },

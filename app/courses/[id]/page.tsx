@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MessageSquare, NotebookPen } from "lucide-react";
+import { AddTopicForm } from "@/components/add-topic-form";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,12 @@ export default async function CoursePage({ params }: { params: Promise<{ id: str
         <h1 className="text-2xl font-semibold tracking-tight">{course.name}</h1>
       </header>
 
+      <AddTopicForm courseId={course.id} />
+
       <div className="space-y-4">
+        {course.topics.length === 0 && (
+          <p className="text-sm text-ink-soft">No topics yet.</p>
+        )}
         {course.topics.map((t) => (
           <section key={t.id} className="rounded-xl border border-line bg-surface p-5">
             <div className="flex items-center justify-between">

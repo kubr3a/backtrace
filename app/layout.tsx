@@ -19,7 +19,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const end = new Date(start);
   end.setDate(end.getDate() + ALERT_WITHIN_DAYS + 1);
   const soon = await db.exam.findFirst({
-    where: { date: { gte: start, lt: end } },
+    where: { kind: "EXAM", date: { gte: start, lt: end } },
     orderBy: { date: "asc" },
   });
 

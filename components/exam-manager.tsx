@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2, Plus, Trash2 } from "lucide-react";
 import { daysLabel, daysUntil, ALERT_WITHIN_DAYS } from "@/lib/exams";
 
-type ExamItem = { id: string; title: string; date: string; courseName: string | null };
+type ExamItem = { id: string; title: string; date: string; courseName: string | null; kind: string };
 
 export function ExamManager({
   exams,
@@ -18,6 +18,9 @@ export function ExamManager({
   const [title, setTitle] = useState("");
   const [date, setDate] = useState("");
   const [courseId, setCourseId] = useState("");
+  const [kind, setKind] = useState<"EXAM" | "ASSIGNMENT">("EXAM");
+  const [removing, setRemoving] = useState<Set<string>>(new Set());
+  const [added, setAdded] = useState<ExamItem[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -29,9 +32,11 @@ export function ExamManager({
       const res = await fetch("/api/exams", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: title.trim(), date, courseId: courseId || null }),
+        body: JSON.stringify({ title: title.trim(), date, courseId: courseId || null, kind }),
       });
-      if (!res.ok) throw new Error((await res.json()).error || "Could not add exam");
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not add exam");
+      setAdded((a) => [...a, data as ExamItem]);
       setTitle("");
       setDate("");
       router.refresh();
@@ -43,9 +48,26 @@ export function ExamManager({
   }
 
   async function remove(id: string) {
-    await fetch(`/api/exams/${id}`, { method: "DELETE" });
-    router.refresh();
+    if (removing.has(id)) return;
+    setRemoving((s) => new Set(s).add(id));
+    setError(null);
+    try {
+      const res = await fetch(`/api/exams/${id}`, { method: "DELETE" });
+      if (!res.ok) throw new Error("Could not delete");
+      router.refresh();
+    } catch {
+      setRemoving((s) => {
+        const next = new Set(s);
+        next.delete(id);
+        return next;
+      });
+      setError("Could not delete. Try again.");
+    }
   }
+
+  const visible = [...exams, ...added.filter((a) => !exams.some((e) => e.id === a.id))]
+    .filter((e) => !removing.has(e.id))
+    .sort((a, b) => a.date.localeCompare(b.date));
 
   return (
     <div className="space-y-6">
@@ -75,6 +97,17 @@ export function ExamManager({
           </select>
         </label>
         <label className="text-xs text-ink-soft flex flex-col gap-1">
+          Type
+          <select
+            value={kind}
+            onChange={(e) => setKind(e.target.value as "EXAM" | "ASSIGNMENT")}
+            className="rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm text-ink"
+          >
+            <option value="EXAM">Exam</option>
+            <option value="ASSIGNMENT">Assignment</option>
+          </select>
+        </label>
+        <label className="text-xs text-ink-soft flex flex-col gap-1">
           Date
           <input
             type="date"
@@ -88,18 +121,18 @@ export function ExamManager({
           disabled={busy || !title.trim() || !date}
           className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
         >
-          {busy ? <Loader2 className="animate-spin" size={14} /> : <Plus size={14} />} Add exam
+          {busy ? <Loader2 className="animate-spin" size={14} /> : <Plus size={14} />} Add
         </button>
         {error && <div className="text-sm text-warning w-full">{error}</div>}
       </div>
 
-      {exams.length === 0 ? (
-        <p className="text-sm text-ink-soft">No exams yet. Add one above to start the countdown.</p>
+      {visible.length === 0 ? (
+        <p className="text-sm text-ink-soft">Nothing in your calendar yet.</p>
       ) : (
         <ul className="space-y-2">
-          {exams.map((e) => {
+          {visible.map((e) => {
             const n = daysUntil(e.date);
-            const near = n >= 0 && n <= ALERT_WITHIN_DAYS;
+            const near = e.kind === "EXAM" && n >= 0 && n <= ALERT_WITHIN_DAYS;
             return (
               <li
                 key={e.id}
@@ -117,7 +150,10 @@ export function ExamManager({
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="font-semibold text-ink truncate">{e.title}</div>
-                  <div className="text-xs text-ink-soft">{e.courseName ?? "No course"}</div>
+                  <div className="text-xs text-ink-soft">
+                    {e.courseName ?? "No course"}
+                    {e.kind === "ASSIGNMENT" ? " · Assignment" : ""}
+                  </div>
                 </div>
                 <div className={`text-sm font-medium ${near ? "text-warning" : "text-ink-soft"}`}>
                   {daysLabel(n)}

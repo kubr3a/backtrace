@@ -23,6 +23,7 @@ model Exam {
   id        String   @id @default(cuid())
   title     String
   date      DateTime
+  kind      String   @default("EXAM") // EXAM | ASSIGNMENT
   courseId  String?
   course    Course?  @relation(fields: [courseId], references: [id], onDelete: SetNull)
   createdAt DateTime @default(now())

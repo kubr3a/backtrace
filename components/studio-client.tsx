@@ -12,13 +12,30 @@ import {
   CheckCircle2,
   MessageSquareHeart,
   Save,
+  RotateCcw,
 } from "lucide-react";
 
 type Course = { id: string; name: string; topics: { id: string; title: string }[] };
-type ChatMsg = { role: "user" | "assistant"; content: string };
+type ChatMsg = { role: "user" | "assistant"; content: string; mode?: "LISTEN" | "TEACH" | "SOLVE" };
 type Action = { toolName: string; summary: string };
 
 type Mode = "LISTEN" | "TEACH" | "SOLVE";
+
+type Thread = {
+  conversationId: string | null;
+  messages: ChatMsg[];
+  noteId: string | null;
+  notionSaved: boolean;
+  feedbackAsked: boolean;
+};
+
+const EMPTY_THREAD: Thread = {
+  conversationId: null,
+  messages: [],
+  noteId: null,
+  notionSaved: false,
+  feedbackAsked: false,
+};
 
 const FEEDBACK_REQUEST =
   "[FEEDBACK REQUEST] I'm done explaining. Please give me your feedback now.";
@@ -41,7 +58,7 @@ const MODES: Record<
     title: "Teach mode",
     blurb:
       "I teach you step by step, then you explain it back.",
-    placeholder: (t) => `Ask me to teach ${t}, or ask a question…`,
+    placeholder: (t) => `Teach me ${t}… (press Tab)`,
   },
   SOLVE: {
     label: "Solve",
@@ -59,17 +76,35 @@ export function StudioClient({ courses }: { courses: Course[] }) {
   const course = courses.find((c) => c.id === courseId) ?? null;
   const [topicId, setTopicId] = useState<string | null>(null);
   const [customTopic, setCustomTopic] = useState("");
-  const [conversationId, setConversationId] = useState<string | null>(null);
-  const [messages, setMessages] = useState<ChatMsg[]>([]);
+  const [threads, setThreads] = useState<Record<Mode, Thread>>({
+    LISTEN: EMPTY_THREAD,
+    TEACH: EMPTY_THREAD,
+    SOLVE: EMPTY_THREAD,
+  });
+  const { conversationId, messages, noteId, notionSaved, feedbackAsked } = threads[mode];
+  const locked = Object.values(threads).some((t) => t.messages.length > 0);
+  const hasUnsaved = Object.values(threads).some((t) => t.messages.length > 0 && !t.notionSaved);
+
+  function newChat() {
+    if (hasUnsaved && !window.confirm("Start a new chat? Chats not saved to Notion will be cleared.")) {
+      return;
+    }
+    setThreads({ LISTEN: EMPTY_THREAD, TEACH: EMPTY_THREAD, SOLVE: EMPTY_THREAD });
+    setTopicId(null);
+    setCustomTopic("");
+    setActions([]);
+    setInput("");
+    setError(null);
+  }
+  function patch(m: Mode, fn: (t: Thread) => Thread) {
+    setThreads((all) => ({ ...all, [m]: fn(all[m]) }));
+  }
   const [actions, setActions] = useState<Action[]>([]);
   const [panelOpen, setPanelOpen] = useState(true);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [noteBusy, setNoteBusy] = useState(false);
-  const [noteId, setNoteId] = useState<string | null>(null);
   const [notionBusy, setNotionBusy] = useState(false);
-  const [notionSaved, setNotionSaved] = useState(false);
-  const [feedbackAsked, setFeedbackAsked] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -79,10 +114,11 @@ export function StudioClient({ courses }: { courses: Course[] }) {
   async function send(override?: string) {
     const text = (override ?? input).trim();
     if (!text || !topicTitle || busy) return;
+    const m = mode;
     setBusy(true);
     setError(null);
     if (!override) setInput("");
-    setMessages((m) => [...m, { role: "user", content: text }]);
+    patch(m, (t) => ({ ...t, messages: [...t.messages, { role: "user", content: text }] }));
     try {
       const res = await fetch("/api/studio", {
         method: "POST",
@@ -98,8 +134,11 @@ export function StudioClient({ courses }: { courses: Course[] }) {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Agent failed");
-      setConversationId(data.conversationId);
-      setMessages((m) => [...m, { role: "assistant", content: data.reply }]);
+      patch(m, (t) => ({
+        ...t,
+        conversationId: data.conversationId,
+        messages: [...t.messages, { role: "assistant", content: data.reply, mode: m }],
+      }));
       setActions((a) => [...a, ...data.actions]);
       setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
     } catch (e) {
@@ -109,16 +148,17 @@ export function StudioClient({ courses }: { courses: Course[] }) {
     }
   }
 
-  async function ensureNote(): Promise<string> {
-    if (noteId) return noteId;
+  async function ensureNote(m: Mode): Promise<string> {
+    const current = threads[m];
+    if (current.noteId) return current.noteId;
     const res = await fetch("/api/notes", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ conversationId }),
+      body: JSON.stringify({ conversationId: current.conversationId }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Note generation failed");
-    setNoteId(data.noteId);
+    patch(m, (t) => ({ ...t, noteId: data.noteId }));
     setActions((a) => [
       ...a,
       { toolName: "generatePersonalizedNotes", summary: "Generated personalized session notes" },
@@ -131,7 +171,7 @@ export function StudioClient({ courses }: { courses: Course[] }) {
     setNoteBusy(true);
     setError(null);
     try {
-      await ensureNote();
+      await ensureNote(mode);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Note generation failed");
     } finally {
@@ -144,11 +184,12 @@ export function StudioClient({ courses }: { courses: Course[] }) {
     setNotionBusy(true);
     setError(null);
     try {
-      const id = await ensureNote();
+      const m = mode;
+      const id = await ensureNote(m);
       const sync = await fetch(`/api/notes/${id}/sync`, { method: "POST" });
       const syncData = await sync.json();
       if (!sync.ok) throw new Error(syncData.error ?? "Notion sync failed");
-      setNotionSaved(true);
+      patch(m, (t) => ({ ...t, notionSaved: true }));
       setActions((a) => [
         ...a,
         { toolName: "syncNotesToNotion", summary: "Saved the note and full chat to Notion" },
@@ -183,10 +224,19 @@ export function StudioClient({ courses }: { courses: Course[] }) {
                 {started ? topicTitle : "Choose a cat, course and topic"}
               </div>
             </div>
+            {locked && (
+              <button
+                onClick={newChat}
+                disabled={busy}
+                className="ml-auto inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-1.5 text-sm font-semibold text-plum hover:bg-accent-soft/60 disabled:opacity-60"
+              >
+                <RotateCcw size={13} /> New chat
+              </button>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <select
-              disabled={started}
+              disabled={locked}
               value={courseId ?? ""}
               onChange={(e) => {
                 setCourseId(e.target.value || null);
@@ -202,7 +252,7 @@ export function StudioClient({ courses }: { courses: Course[] }) {
               ))}
             </select>
             <select
-              disabled={started || !course}
+              disabled={locked || !course}
               value={topicId ?? ""}
               onChange={(e) => setTopicId(e.target.value || null)}
               className={selectCls}
@@ -216,17 +266,18 @@ export function StudioClient({ courses }: { courses: Course[] }) {
             </select>
             {!topicId && (
               <input
-                disabled={started}
+                disabled={locked}
                 value={customTopic}
                 onChange={(e) => setCustomTopic(e.target.value)}
                 placeholder="Topic, e.g. Polymorphism"
                 className={`${selectCls} w-44`}
               />
             )}
+
             {started && mode === "LISTEN" && !feedbackAsked && (
               <button
                 onClick={() => {
-                  setFeedbackAsked(true);
+                  patch(mode, (t) => ({ ...t, feedbackAsked: true }));
                   send(FEEDBACK_REQUEST);
                 }}
                 disabled={busy}
@@ -291,7 +342,7 @@ export function StudioClient({ courses }: { courses: Course[] }) {
               {m.role === "assistant" && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={MODES[mode].cat}
+                  src={MODES[m.mode ?? mode].cat}
                   alt=""
                   className="h-9 w-9 shrink-0 rounded-full object-cover border-2 border-frame shadow-sm"
                 />
@@ -323,6 +374,11 @@ export function StudioClient({ courses }: { courses: Course[] }) {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
+              if (e.key === "Tab" && mode === "TEACH" && !input.trim() && topicTitle) {
+                e.preventDefault();
+                setInput(`Teach me ${topicTitle}.`);
+                return;
+              }
               if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
                 send();
@@ -351,7 +407,6 @@ export function StudioClient({ courses }: { courses: Course[] }) {
             return (
               <button
                 key={m}
-                disabled={started && !selected}
                 onClick={() => setMode(m)}
                 className="flex flex-col items-center gap-1 transition-all disabled:opacity-40"
               >

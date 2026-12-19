@@ -5,6 +5,25 @@ export type ParsedConversation = {
   messages: ParsedMessage[];
 };
 
+import JSZip from "jszip";
+
+// Reads conversations.json (or conversations-000.json shards) out of a ChatGPT export ZIP.
+export async function readExportZip(buffer: ArrayBuffer): Promise<unknown[]> {
+  const zip = await JSZip.loadAsync(buffer);
+  const entries = Object.values(zip.files).filter(
+    (f) => !f.dir && /(^|[\\/])conversations(-\d+)?\.json$/i.test(f.name)
+  );
+  if (entries.length === 0) {
+    throw new Error("No conversations.json found in this ZIP. Is it a ChatGPT data export?");
+  }
+  const all: unknown[] = [];
+  for (const entry of entries) {
+    const json = JSON.parse(await entry.async("string"));
+    if (Array.isArray(json)) all.push(...json);
+  }
+  return all;
+}
+
 const MAX_MESSAGES_PER_CONVERSATION = 40;
 const MAX_CHARS_PER_MESSAGE = 8000;
 

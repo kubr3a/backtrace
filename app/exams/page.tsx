@@ -20,6 +20,7 @@ export default async function ExamsPage() {
           title: e.title,
           date: e.date.toISOString(),
           courseName: e.course?.name ?? null,
+          kind: e.kind,
         }))}
         courses={courses.map((c) => ({ id: c.id, name: c.name }))}
       />

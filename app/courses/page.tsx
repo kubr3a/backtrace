@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import Link from "next/link";
 import { BookOpen } from "lucide-react";
+import { AddCourseForm } from "@/components/add-course-form";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,8 @@ export default async function CoursesPage() {
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">My Courses</h1>
       </header>
+
+      <AddCourseForm />
 
       {courses.length === 0 ? (
         <div className="rounded-xl border border-line bg-surface p-10 text-center">

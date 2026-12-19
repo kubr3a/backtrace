@@ -1,4 +1,4 @@
-export const ALERT_WITHIN_DAYS = 3;
+export const ALERT_WITHIN_DAYS = 1;
 
 export function daysUntil(date: Date | string, now = new Date()): number {
   const d = new Date(date);
