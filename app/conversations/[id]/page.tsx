@@ -44,7 +44,7 @@ export default async function ConversationPage({
             )}
             <span className="text-ink-soft py-0.5">
               {(conversation.originalDate ?? conversation.createdAt).toLocaleDateString()} ·{" "}
-              {conversation.source === "IMPORTED" ? "Imported from ChatGPT" : "Backtrace session"}
+              {conversation.source === "IMPORTED" ? "Imported from ChatGPT" : "stact404 session"}
             </span>
           </div>
         </div>

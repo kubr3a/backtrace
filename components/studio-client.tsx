@@ -11,6 +11,7 @@ import {
   Sparkles,
   CheckCircle2,
   MessageSquareHeart,
+  Save,
 } from "lucide-react";
 
 type Course = { id: string; name: string; topics: { id: string; title: string }[] };
@@ -31,7 +32,7 @@ const MODES: Record<
     cat: "/cats/listen.jpg",
     title: "Listen mode",
     blurb:
-      "You explain, I listen. Tell me the topic in your own words (Feynman style) and I won't interrupt. When you're done, press the feedback button and I'll tell you what was clear, what was missing and what to fix.",
+      "You explain, I listen. Press the feedback button when you're done.",
     placeholder: (t) => `Explain ${t} in your own words…`,
   },
   TEACH: {
@@ -39,7 +40,7 @@ const MODES: Record<
     cat: "/cats/teach.jpg",
     title: "Teach mode",
     blurb:
-      "I'll teach you the topic step by step with examples. Once we've covered it, I'll ask you to explain it back in Listen mode.",
+      "I teach you step by step, then you explain it back.",
     placeholder: (t) => `Ask me to teach ${t}, or ask a question…`,
   },
   SOLVE: {
@@ -47,7 +48,7 @@ const MODES: Record<
     cat: "/cats/solve.jpg",
     title: "Solve mode",
     blurb:
-      "Hand me your task or exercise and I'll solve it for you with a clear step-by-step solution.",
+      "Hand me a task and I'll solve it step by step.",
     placeholder: (t) => `Paste the task you want me to solve for ${t}…`,
   },
 };
@@ -66,6 +67,8 @@ export function StudioClient({ courses }: { courses: Course[] }) {
   const [busy, setBusy] = useState(false);
   const [noteBusy, setNoteBusy] = useState(false);
   const [noteId, setNoteId] = useState<string | null>(null);
+  const [notionBusy, setNotionBusy] = useState(false);
+  const [notionSaved, setNotionSaved] = useState(false);
   const [feedbackAsked, setFeedbackAsked] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -106,23 +109,29 @@ export function StudioClient({ courses }: { courses: Course[] }) {
     }
   }
 
-  async function endSession() {
+  async function ensureNote(): Promise<string> {
+    if (noteId) return noteId;
+    const res = await fetch("/api/notes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ conversationId }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Note generation failed");
+    setNoteId(data.noteId);
+    setActions((a) => [
+      ...a,
+      { toolName: "generatePersonalizedNotes", summary: "Generated personalized session notes" },
+    ]);
+    return data.noteId;
+  }
+
+  async function makeNote() {
     if (!conversationId || noteBusy) return;
     setNoteBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/notes", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ conversationId }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Note generation failed");
-      setNoteId(data.noteId);
-      setActions((a) => [
-        ...a,
-        { toolName: "generatePersonalizedNotes", summary: "Generated personalized session notes" },
-      ]);
+      await ensureNote();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Note generation failed");
     } finally {
@@ -130,32 +139,52 @@ export function StudioClient({ courses }: { courses: Course[] }) {
     }
   }
 
+  async function saveToNotion() {
+    if (!conversationId || notionBusy) return;
+    setNotionBusy(true);
+    setError(null);
+    try {
+      const id = await ensureNote();
+      const sync = await fetch(`/api/notes/${id}/sync`, { method: "POST" });
+      const syncData = await sync.json();
+      if (!sync.ok) throw new Error(syncData.error ?? "Notion sync failed");
+      setNotionSaved(true);
+      setActions((a) => [
+        ...a,
+        { toolName: "syncNotesToNotion", summary: "Saved the note and full chat to Notion" },
+      ]);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Notion sync failed");
+    } finally {
+      setNotionBusy(false);
+    }
+  }
+
   const started = messages.length > 0;
+  const selectCls =
+    "rounded-xl border border-line bg-surface px-2.5 py-1.5 text-sm disabled:opacity-60";
 
   return (
-    <div className="flex gap-6 h-[calc(100vh-4rem)]">
+    <div className="studio-bg rounded-3xl p-5 flex gap-5 h-[calc(100vh-8.6rem)] min-h-[30rem]">
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="pb-4 border-b border-line">
-          <h1 className="text-xl font-semibold tracking-tight">Learning Studio</h1>
-          <div className="flex flex-wrap items-center gap-2 mt-3">
-            <div className="flex gap-2">
-              {(["LISTEN", "TEACH", "SOLVE"] as const).map((m) => (
-                <button
-                  key={m}
-                  disabled={started}
-                  onClick={() => setMode(m)}
-                  className={`flex items-center gap-2 rounded-full border pl-1 pr-3.5 py-1 text-sm transition-colors disabled:opacity-60 ${
-                    mode === m
-                      ? "bg-accent text-white border-accent font-semibold"
-                      : "bg-surface text-ink-soft border-line hover:bg-accent-soft/60"
-                  }`}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={MODES[m].cat} alt="" className="h-7 w-7 rounded-full object-cover" />
-                  {MODES[m].label}
-                </button>
-              ))}
+        <header className="pb-3">
+          <div className="flex items-center gap-3 pb-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={MODES[mode].cat}
+              alt=""
+              className="h-12 w-12 rounded-full object-cover border-[3px] border-frame shadow-sm"
+            />
+            <div>
+              <div className="font-extrabold text-plum text-lg leading-none">
+                {MODES[mode].title}
+              </div>
+              <div className="text-xs text-ink-soft mt-1">
+                {started ? topicTitle : "Choose a cat, course and topic"}
+              </div>
             </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
             <select
               disabled={started}
               value={courseId ?? ""}
@@ -163,7 +192,7 @@ export function StudioClient({ courses }: { courses: Course[] }) {
                 setCourseId(e.target.value || null);
                 setTopicId(null);
               }}
-              className="rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm disabled:opacity-60"
+              className={selectCls}
             >
               <option value="">No course (general)</option>
               {courses.map((c) => (
@@ -176,7 +205,7 @@ export function StudioClient({ courses }: { courses: Course[] }) {
               disabled={started || !course}
               value={topicId ?? ""}
               onChange={(e) => setTopicId(e.target.value || null)}
-              className="rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm disabled:opacity-60"
+              className={selectCls}
             >
               <option value="">Custom topic…</option>
               {course?.topics.map((t) => (
@@ -191,7 +220,7 @@ export function StudioClient({ courses }: { courses: Course[] }) {
                 value={customTopic}
                 onChange={(e) => setCustomTopic(e.target.value)}
                 placeholder="Topic, e.g. Polymorphism"
-                className="rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm w-44 disabled:opacity-60"
+                className={`${selectCls} w-44`}
               />
             )}
             {started && mode === "LISTEN" && !feedbackAsked && (
@@ -201,45 +230,57 @@ export function StudioClient({ courses }: { courses: Course[] }) {
                   send(FEEDBACK_REQUEST);
                 }}
                 disabled={busy}
-                className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-accent text-white px-3 py-1.5 text-sm font-medium hover:opacity-90 disabled:opacity-60"
+                className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-accent text-white px-3 py-1.5 text-sm font-semibold hover:opacity-90 disabled:opacity-60"
               >
                 <MessageSquareHeart size={13} /> I'm done — give me feedback
               </button>
             )}
-            {started && !noteId && (mode !== "LISTEN" || feedbackAsked) && (
-              <button
-                onClick={endSession}
-                disabled={noteBusy}
-                className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-sm hover:bg-accent-soft/40 disabled:opacity-60"
-              >
-                {noteBusy ? <Loader2 className="animate-spin" size={13} /> : <Sparkles size={13} />}
-                End session → Smart Note
-              </button>
-            )}
-            {noteId && (
-              <a
-                href={`/notes/${noteId}`}
-                className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-success-soft text-success px-3 py-1.5 text-sm font-medium"
-              >
-                <CheckCircle2 size={13} /> View session note
-              </a>
+            {started && (
+              <div className="ml-auto flex gap-2">
+                {noteId ? (
+                  <a
+                    href={`/notes/${noteId}`}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-success-soft text-success px-3 py-1.5 text-sm font-semibold"
+                  >
+                    <CheckCircle2 size={13} /> View note
+                  </a>
+                ) : (
+                  <button
+                    onClick={makeNote}
+                    disabled={noteBusy || notionBusy}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-1.5 text-sm font-semibold text-plum hover:bg-accent-soft/60 disabled:opacity-60"
+                  >
+                    {noteBusy ? <Loader2 className="animate-spin" size={13} /> : <Sparkles size={13} />}
+                    {noteBusy ? "Writing…" : "Smart Note"}
+                  </button>
+                )}
+                <button
+                  onClick={saveToNotion}
+                  disabled={notionBusy || noteBusy || notionSaved}
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-semibold disabled:opacity-70 ${
+                    notionSaved
+                      ? "bg-success-soft text-success"
+                      : "bg-accent text-white hover:opacity-90"
+                  }`}
+                >
+                  {notionBusy ? (
+                    <Loader2 className="animate-spin" size={13} />
+                  ) : notionSaved ? (
+                    <CheckCircle2 size={13} />
+                  ) : (
+                    <Save size={13} />
+                  )}
+                  {notionBusy ? "Saving…" : notionSaved ? "Saved to Notion" : "Save to Notion"}
+                </button>
+              </div>
             )}
           </div>
         </header>
 
-        <div className="flex-1 overflow-y-auto py-4 space-y-3">
+        <div className="flex-1 overflow-y-auto py-3 space-y-3">
           {!started && (
-            <div className="cozy-card p-5 text-sm text-ink-soft max-w-xl flex items-center gap-5">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={MODES[mode].cat}
-                alt=""
-                className="h-36 w-36 shrink-0 rounded-3xl object-cover border-4 border-accent-soft"
-              />
-              <div>
-                <div className="font-bold text-ink text-base mb-1">{MODES[mode].title}</div>
-                {MODES[mode].blurb}
-              </div>
+            <div className="cozy-card p-5 text-sm text-ink-soft max-w-xl">
+              {MODES[mode].blurb}
             </div>
           )}
           {messages.map((m, i) => (
@@ -252,7 +293,7 @@ export function StudioClient({ courses }: { courses: Course[] }) {
                 <img
                   src={MODES[mode].cat}
                   alt=""
-                  className="h-9 w-9 shrink-0 rounded-full object-cover border-2 border-accent-soft"
+                  className="h-9 w-9 shrink-0 rounded-full object-cover border-2 border-frame shadow-sm"
                 />
               )}
               <div
@@ -267,15 +308,17 @@ export function StudioClient({ courses }: { courses: Course[] }) {
             </div>
           ))}
           {busy && (
-            <div className="flex items-center gap-2 text-sm text-ink-soft">
+            <div className="flex items-center gap-2 text-sm font-semibold text-plum">
               <Loader2 className="animate-spin" size={14} /> Hmm, thinking…
             </div>
           )}
-          {error && <div className="text-sm text-warning">{error}</div>}
+          {error && (
+            <div className="text-sm text-warning bg-warning-soft rounded-xl px-3 py-2">{error}</div>
+          )}
           <div ref={bottomRef} />
         </div>
 
-        <div className="pt-3 border-t border-line flex gap-2">
+        <div className="pt-3 flex gap-2">
           <textarea
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -289,45 +332,77 @@ export function StudioClient({ courses }: { courses: Course[] }) {
             placeholder={
               topicTitle ? MODES[mode].placeholder(topicTitle) : "Pick or type a topic first…"
             }
-            className="flex-1 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm resize-none focus:outline-none focus:border-accent"
+            className="flex-1 rounded-2xl border border-line bg-surface px-4 py-2.5 text-sm resize-none focus:outline-none focus:border-accent"
           />
           <button
             onClick={() => send()}
             disabled={busy || !input.trim() || !topicTitle}
-            className="rounded-lg bg-accent px-4 text-white hover:opacity-90 disabled:opacity-50"
+            className="rounded-2xl bg-accent px-4 text-white hover:opacity-90 disabled:opacity-50"
           >
             <Send size={16} />
           </button>
         </div>
       </div>
 
-      <aside className="w-72 shrink-0 hidden lg:block">
-        <button
-          onClick={() => setPanelOpen((o) => !o)}
-          className="flex items-center gap-2 text-sm font-medium text-ink-soft hover:text-ink w-full"
-        >
-          {panelOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-          <Activity size={14} className="text-accent" /> Agent Activity
-        </button>
-        {panelOpen && (
-          <div className="mt-3 space-y-2">
-            {actions.length === 0 ? (
-              <p className="text-xs text-ink-soft">
-                Real application actions taken by the agent will appear here.
-              </p>
-            ) : (
-              actions.map((a, i) => (
-                <div
-                  key={i}
-                  className="rounded-lg border border-line bg-surface px-3 py-2 text-xs"
+      <aside className="w-48 shrink-0 flex flex-col gap-3 min-h-0 overflow-y-auto">
+        <div className="flex flex-col gap-2.5">
+          {(["TEACH", "LISTEN", "SOLVE"] as const).map((m) => {
+            const selected = mode === m;
+            return (
+              <button
+                key={m}
+                disabled={started && !selected}
+                onClick={() => setMode(m)}
+                className="flex flex-col items-center gap-1 transition-all disabled:opacity-40"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={MODES[m].cat}
+                  alt={MODES[m].label}
+                  className={`h-[clamp(4.5rem,15vh,9rem)] w-[clamp(4.5rem,15vh,9rem)] rounded-2xl border-4 object-cover bg-white transition-all ${
+                    selected
+                      ? "border-frame shadow-lg"
+                      : "border-frame opacity-80 hover:opacity-100"
+                  }`}
+                />
+                <span
+                  className={`text-sm font-bold ${selected ? "text-accent" : "text-plum"}`}
                 >
-                  <div className="font-medium text-accent">{a.toolName}</div>
-                  <div className="text-ink-soft mt-0.5">{a.summary}</div>
-                </div>
-              ))
-            )}
-          </div>
-        )}
+                  {MODES[m].label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="hidden xl:block cozy-card p-3 flex-1 min-h-0 overflow-y-auto">
+          <button
+            onClick={() => setPanelOpen((o) => !o)}
+            className="flex items-center gap-2 text-sm font-bold text-plum w-full"
+          >
+            {panelOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+            <Activity size={14} className="text-accent" /> Agent Activity
+          </button>
+          {panelOpen && (
+            <div className="mt-2 space-y-2">
+              {actions.length === 0 ? (
+                <p className="text-xs text-ink-soft">
+                  Real application actions taken by the agent will appear here.
+                </p>
+              ) : (
+                actions.map((a, i) => (
+                  <div
+                    key={i}
+                    className="rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs"
+                  >
+                    <div className="font-semibold text-accent">{a.toolName}</div>
+                    <div className="text-ink-soft mt-0.5">{a.summary}</div>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+        </div>
       </aside>
     </div>
   );

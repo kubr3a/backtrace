@@ -1,8 +1,8 @@
-# Backtrace
+# stack404
 
 **Learn. Explain. Give Back.**
 
-An AI-powered academic companion for computer engineering students. Backtrace organizes your
+An AI-powered academic companion for computer engineering students. stack404 organizes your
 scattered AI learning conversations into courses, makes them searchable, turns them into
 structured study notes synced to Notion, and lets you prove your understanding by teaching
 the AI back.
@@ -13,7 +13,7 @@ the AI back.
 ## The problem
 
 CENG students learn half their coursework through ChatGPT conversations — but that knowledge is
-unsearchable, unorganized, and effectively lost before exams. Backtrace fixes that.
+unsearchable, unorganized, and effectively lost before exams. stack404 fixes that.
 
 ## Features
 
@@ -72,7 +72,7 @@ Verify credentials with `npx tsx scripts/smoke.ts`.
 
 ```bash
 npm run build
-pm2 start npm --name backtrace -- start
+pm2 start npm --name stack404 -- start
 ```
 
 ## Known limitations

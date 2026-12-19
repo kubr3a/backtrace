@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { HeartHandshake, UtensilsCrossed, CheckCircle2 } from "lucide-react";
+import { UtensilsCrossed, CheckCircle2 } from "lucide-react";
 
 const tiers = [
-  { name: "Supported", price: "Free", desc: "Full access for eligible students.", highlight: false },
-  { name: "Standard", price: "₺99/mo", desc: "Everything you need to learn.", highlight: false },
-  { name: "Supporter", price: "₺199/mo", desc: "Your extra ₺100 funds student meals.", highlight: true },
-  { name: "Sponsor", price: "Custom", desc: "Individual or corporate sponsorship.", highlight: false },
+  { name: "Supported", price: "Free", desc: "Free for eligible students", highlight: false },
+  { name: "Standard", price: "₺99/mo", desc: "Full access", highlight: false },
+  { name: "Supporter", price: "₺199/mo", desc: "+₺100 funds student meals", highlight: true },
+  { name: "Sponsor", price: "Custom", desc: "Individual or corporate", highlight: false },
 ];
 
 const meals = [
@@ -33,29 +33,7 @@ export default function GiveBackPage() {
     <div className="max-w-3xl space-y-8">
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">Give Back</h1>
-        <p className="text-ink-soft mt-1 text-[15px]">
-          Your learning helps someone else keep learning.
-        </p>
       </header>
-
-      <section className="rounded-xl border border-line bg-surface p-6">
-        <h2 className="font-medium flex items-center gap-2">
-          <HeartHandshake size={16} className="text-accent" /> Community impact
-          <span className="text-[10px] uppercase tracking-wide rounded bg-warning-soft text-warning px-1.5 py-0.5">
-            Demo data
-          </span>
-        </h2>
-        <div className="grid grid-cols-3 gap-4 mt-4 text-center">
-          <Impact value="₺12,400" label="community contributions" />
-          <Impact value="186" label="meals funded" />
-          <Impact value="42" label="students supported" />
-        </div>
-        <p className="text-xs text-ink-soft mt-4">
-          After operational costs, available subscription revenue goes to a transparent student
-          meal fund. Beneficiaries are never publicly identified. Eligibility never depends on
-          sensitive personal characteristics.
-        </p>
-      </section>
 
       <section>
         <h2 className="font-medium mb-3">Memberships</h2>
@@ -73,12 +51,6 @@ export default function GiveBackPage() {
             </div>
           ))}
         </div>
-        <p className="text-xs text-ink-soft mt-2">
-          Every tier includes the same essential learning features.{" "}
-          <span className="text-accent font-medium cursor-pointer hover:underline">
-            Apply for financial assistance →
-          </span>
-        </p>
       </section>
 
       <section className="rounded-xl border border-line bg-surface p-6">
@@ -128,15 +100,6 @@ export default function GiveBackPage() {
           </div>
         )}
       </section>
-    </div>
-  );
-}
-
-function Impact({ value, label }: { value: string; label: string }) {
-  return (
-    <div>
-      <div className="text-xl font-semibold text-accent">{value}</div>
-      <div className="text-xs text-ink-soft mt-0.5">{label}</div>
     </div>
   );
 }

@@ -14,9 +14,6 @@ export default async function NotesPage() {
     <div className="space-y-6">
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">My Notes</h1>
-        <p className="text-ink-soft mt-1">
-          AI-structured study notes generated from your learning conversations.
-        </p>
       </header>
 
       {notes.length === 0 ? (

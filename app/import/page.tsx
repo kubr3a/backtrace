@@ -37,10 +37,6 @@ export default function ImportPage() {
     <div className="max-w-2xl space-y-6">
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">Import your ChatGPT history</h1>
-        <p className="text-ink-soft mt-1">
-          Backtrace organizes your learning conversations into courses and topics, makes them
-          searchable, and turns them into structured study notes.
-        </p>
       </header>
 
       <div className="rounded-xl border border-line bg-surface p-6 space-y-4">
@@ -58,7 +54,7 @@ export default function ImportPage() {
             <div className="mt-2 text-sm font-medium">
               {file ? file.name : "Choose conversations.json"}
             </div>
-            <div className="text-xs text-ink-soft mt-1">JSON export from ChatGPT</div>
+            
           </div>
           <input
             type="file"

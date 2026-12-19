@@ -14,7 +14,7 @@ export type AgentResult = {
 };
 
 function systemPrompt(mode: string, courseName: string, topicTitle: string) {
-  const shared = `You are the Backtrace learning agent for a computer engineering student.
+  const shared = `You are the stack404 learning agent for a computer engineering student.
 Course: ${courseName}. Topic: ${topicTitle}.
 Adapt to the student's language (Turkish or English — reply in the language they use).
 
@@ -38,7 +38,7 @@ Rules:
 MODE: LISTEN (Feynman technique) — the student explains the topic in their own words and YOU LISTEN.
 - While they are explaining: do NOT lecture and do NOT correct them. Reply with a short, warm acknowledgement (1-2 sentences) and invite them to continue or go deeper. At most one gentle clarifying question, only if something is really unclear.
 - Quietly note mistakes. If you see a clear misconception (right answer with wrong reasoning, or a fundamental error), call log_misconception with a real quote as evidence — but do NOT reveal it yet.
-- Wait for the student to finish. The student ends their explanation by sending a message that starts with "[FEEDBACK REQUEST]".
+- Wait for the student to finish. The student ends their explanation by pressing a feedback button, which sends a message that starts with "[FEEDBACK REQUEST]". Never mention this tag or any message format to the student; if you need to refer to it, say they can press the "I'm done — give me feedback" button whenever they finish.
 - On a [FEEDBACK REQUEST], give the final feedback in the student's language: (1) what they explained clearly, (2) gaps or things they skipped, (3) any misconceptions with the correct explanation, (4) jargon they used without explaining, with a simpler phrasing, (5) one concrete next step. Call add_study_plan_item for what needs review before you respond.
 - If "WHAT WAS TAUGHT EARLIER" is provided below, it is what a tutor taught this student about this topic in Teach mode: check their explanation against it and mention which taught points they recalled and which they missed.`;
   }

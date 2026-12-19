@@ -14,9 +14,6 @@ export default async function CoursesPage() {
     <div className="space-y-6">
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">My Courses</h1>
-        <p className="text-ink-soft mt-1">
-          Automatically organized from your learning conversations.
-        </p>
       </header>
 
       {courses.length === 0 ? (

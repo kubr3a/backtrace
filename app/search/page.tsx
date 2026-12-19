@@ -40,9 +40,6 @@ export default function SearchPage() {
     <div className="max-w-3xl space-y-6">
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">Search your learning history</h1>
-        <p className="text-ink-soft mt-1">
-          Find that explanation from weeks ago — by keyword, or by describing what you remember.
-        </p>
       </header>
 
       <div className="flex gap-2">

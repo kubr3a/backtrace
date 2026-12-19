@@ -11,10 +11,21 @@ model Course {
   id            String         @id @default(cuid())
   code          String?
   name          String
+  notionPageId  String?
   createdAt     DateTime       @default(now())
   topics        Topic[]
   conversations Conversation[]
   notes         Note[]
+  exams         Exam[]
+}
+
+model Exam {
+  id        String   @id @default(cuid())
+  title     String
+  date      DateTime
+  courseId  String?
+  course    Course?  @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
 }
 
 model Topic {

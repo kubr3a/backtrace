@@ -14,7 +14,12 @@ export async function POST(
   }
   try {
     const note = await syncNoteToNotion(id);
-    return NextResponse.json({ syncedAt: note.syncedAt, notionPageId: note.notionPageId });
+    return NextResponse.json({
+      syncedAt: note.syncedAt,
+      notionPageId: note.notionPageId,
+      url: note.url,
+      summary: "Saved the note and full chat to Notion",
+    });
   } catch (e) {
     return NextResponse.json(
       { error: e instanceof Error ? e.message : "Notion sync failed" },
