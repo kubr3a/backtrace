@@ -25,8 +25,8 @@ unsearchable, unorganized, and effectively lost before exams. Backtrace fixes th
   (concept, definitions, code examples, *your* misconceptions, review questions).
 - **Notion sync** — Notes sync to your Notion workspace via the official API. Updates existing
   pages instead of duplicating. Falls back to in-app notes + Markdown export when not configured.
-- **Learning Studio** — Teach Me (AI tutors you, grounded in your own history) and **Teach Back**
-  (you teach, the AI challenges your reasoning, detects misconceptions, and updates your study plan).
+- **Learning Studio** — Listen (you explain, the agent listens and gives Feynman-style feedback at the end), Teach (the agent teaches you, grounded in your own history, then asks you to explain it back in Listen) and Solve (the agent completes your tasks).
+  Misconceptions detected while you explain are logged and added to your study plan.
 - **Agent Activity panel** — shows only real, persisted application actions taken by the agent.
 - **Give Back** — a social-impact membership model funding student meal credits
   (clearly labeled demo data; no real payments or orders).

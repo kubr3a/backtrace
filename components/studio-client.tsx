@@ -10,46 +10,50 @@ import {
   ChevronRight,
   Sparkles,
   CheckCircle2,
+  MessageSquareHeart,
 } from "lucide-react";
 
 type Course = { id: string; name: string; topics: { id: string; title: string }[] };
 type ChatMsg = { role: "user" | "assistant"; content: string };
 type Action = { toolName: string; summary: string };
 
-type Mode = "TEACH_ME" | "TEACH_BACK" | "SOLVE";
+type Mode = "LISTEN" | "TEACH" | "SOLVE";
+
+const FEEDBACK_REQUEST =
+  "[FEEDBACK REQUEST] I'm done explaining. Please give me your feedback now.";
 
 const MODES: Record<
   Mode,
   { label: string; cat: string; title: string; blurb: string; placeholder: (t: string) => string }
 > = {
-  TEACH_ME: {
+  LISTEN: {
     label: "Listen",
     cat: "/cats/listen.jpg",
     title: "Listen mode",
     blurb:
-      "I'm all ears and ready to explain. Pick a topic and ask anything. I'll use your own learning history when it helps.",
-    placeholder: (t) => `Ask about ${t}…`,
+      "You explain, I listen. Tell me the topic in your own words (Feynman style) and I won't interrupt. When you're done, press the feedback button and I'll tell you what was clear, what was missing and what to fix.",
+    placeholder: (t) => `Explain ${t} in your own words…`,
   },
-  TEACH_BACK: {
+  TEACH: {
     label: "Teach",
     cat: "/cats/teach.jpg",
     title: "Teach mode",
     blurb:
-      "You're the teacher now, I'm your curious student. Explain the topic in your own words and I'll ask the tricky questions.",
-    placeholder: (t) => `Explain ${t} in your own words…`,
+      "I'll teach you the topic step by step with examples. Once we've covered it, I'll ask you to explain it back in Listen mode.",
+    placeholder: (t) => `Ask me to teach ${t}, or ask a question…`,
   },
   SOLVE: {
     label: "Solve",
     cat: "/cats/solve.jpg",
     title: "Solve mode",
     blurb:
-      "Let's work through it together. I'll give you one exercise at a time and hint instead of spoiling the answer.",
-    placeholder: (t) => `Your answer or next step on ${t}…`,
+      "Hand me your task or exercise and I'll solve it for you with a clear step-by-step solution.",
+    placeholder: (t) => `Paste the task you want me to solve for ${t}…`,
   },
 };
 
 export function StudioClient({ courses }: { courses: Course[] }) {
-  const [mode, setMode] = useState<Mode>("TEACH_BACK");
+  const [mode, setMode] = useState<Mode>("LISTEN");
   const [courseId, setCourseId] = useState<string | null>(courses[0]?.id ?? null);
   const course = courses.find((c) => c.id === courseId) ?? null;
   const [topicId, setTopicId] = useState<string | null>(null);
@@ -62,18 +66,19 @@ export function StudioClient({ courses }: { courses: Course[] }) {
   const [busy, setBusy] = useState(false);
   const [noteBusy, setNoteBusy] = useState(false);
   const [noteId, setNoteId] = useState<string | null>(null);
+  const [feedbackAsked, setFeedbackAsked] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const topicTitle =
     course?.topics.find((t) => t.id === topicId)?.title || customTopic.trim();
 
-  async function send() {
-    const text = input.trim();
+  async function send(override?: string) {
+    const text = (override ?? input).trim();
     if (!text || !topicTitle || busy) return;
     setBusy(true);
     setError(null);
-    setInput("");
+    if (!override) setInput("");
     setMessages((m) => [...m, { role: "user", content: text }]);
     try {
       const res = await fetch("/api/studio", {
@@ -134,7 +139,7 @@ export function StudioClient({ courses }: { courses: Course[] }) {
           <h1 className="text-xl font-semibold tracking-tight">Learning Studio</h1>
           <div className="flex flex-wrap items-center gap-2 mt-3">
             <div className="flex gap-2">
-              {(["TEACH_ME", "TEACH_BACK", "SOLVE"] as const).map((m) => (
+              {(["LISTEN", "TEACH", "SOLVE"] as const).map((m) => (
                 <button
                   key={m}
                   disabled={started}
@@ -189,7 +194,19 @@ export function StudioClient({ courses }: { courses: Course[] }) {
                 className="rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm w-44 disabled:opacity-60"
               />
             )}
-            {started && !noteId && (
+            {started && mode === "LISTEN" && !feedbackAsked && (
+              <button
+                onClick={() => {
+                  setFeedbackAsked(true);
+                  send(FEEDBACK_REQUEST);
+                }}
+                disabled={busy}
+                className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-accent text-white px-3 py-1.5 text-sm font-medium hover:opacity-90 disabled:opacity-60"
+              >
+                <MessageSquareHeart size={13} /> I'm done — give me feedback
+              </button>
+            )}
+            {started && !noteId && (mode !== "LISTEN" || feedbackAsked) && (
               <button
                 onClick={endSession}
                 disabled={noteBusy}
@@ -275,7 +292,7 @@ export function StudioClient({ courses }: { courses: Course[] }) {
             className="flex-1 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm resize-none focus:outline-none focus:border-accent"
           />
           <button
-            onClick={send}
+            onClick={() => send()}
             disabled={busy || !input.trim() || !topicTitle}
             className="rounded-lg bg-accent px-4 text-white hover:opacity-90 disabled:opacity-50"
           >

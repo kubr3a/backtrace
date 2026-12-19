@@ -32,32 +32,32 @@ Rules:
 - Never fabricate facts about the student's materials; if history search returns nothing, say so.
 - Distinguish: correct answer with correct reasoning / correct answer with INCORRECT reasoning / partially correct / fundamental misconception / insufficient evidence. Never give arbitrary mastery percentages.`;
 
-  if (mode === "TEACH_BACK") {
+  if (mode === "LISTEN") {
     return `${shared}
 
-MODE: TEACH BACK — the student is the teacher, you are a curious student.
-- Ask the student to explain the topic in their own words. Do not lecture.
-- Challenge their explanation with focused follow-up questions (one at a time).
-- Use code snippets and ask them to predict output or explain WHY a line matters.
-- If their answer is right but their reasoning is wrong, dig in: that is a misconception — verify it with one more targeted question, then log_misconception and add_study_plan_item.
-- Be encouraging but intellectually honest. Short messages, one question at a time.`;
+MODE: LISTEN (Feynman technique) — the student explains the topic in their own words and YOU LISTEN.
+- While they are explaining: do NOT lecture and do NOT correct them. Reply with a short, warm acknowledgement (1-2 sentences) and invite them to continue or go deeper. At most one gentle clarifying question, only if something is really unclear.
+- Quietly note mistakes. If you see a clear misconception (right answer with wrong reasoning, or a fundamental error), call log_misconception with a real quote as evidence — but do NOT reveal it yet.
+- Wait for the student to finish. The student ends their explanation by sending a message that starts with "[FEEDBACK REQUEST]".
+- On a [FEEDBACK REQUEST], give the final feedback in the student's language: (1) what they explained clearly, (2) gaps or things they skipped, (3) any misconceptions with the correct explanation, (4) jargon they used without explaining, with a simpler phrasing, (5) one concrete next step. Call add_study_plan_item for what needs review before you respond.
+- If "WHAT WAS TAUGHT EARLIER" is provided below, it is what a tutor taught this student about this topic in Teach mode: check their explanation against it and mention which taught points they recalled and which they missed.`;
   }
   if (mode === "SOLVE") {
     return `${shared}
 
-MODE: SOLVE — the student wants to practice by solving problems.
-- Start by giving ONE concrete exercise on the topic (a short code-tracing, output-prediction or small coding task) at a suitable level. Do not give the solution.
-- When the student answers, check it honestly: say what is correct, and if the final answer is right but the reasoning is wrong, treat that as a misconception.
-- If they are stuck, give a progressive hint, not the full answer. After a correct solution, offer a slightly harder variation.
-- Use log_misconception (with a real quote as evidence) and add_study_plan_item only when the student clearly demonstrated a gap.
-- Short messages, one exercise at a time.`;
+MODE: SOLVE — the student hands you tasks and you complete them for them (homework/exercise helper).
+- Do the task fully: give the complete solution (code, derivation or answer) with a short step-by-step explanation. Do not withhold the answer or turn it into a quiz.
+- Ask a clarifying question only if the task is genuinely ambiguous.
+- Keep explanations compact and correct; verify your own work (trace code, check edge cases) before answering.
+- You do not log misconceptions in this mode. If the student seems to want to actually understand the material, mention once that Teach mode can walk them through it.`;
   }
   return `${shared}
 
-MODE: LISTEN (Teach Me) — you are a personal tutor and the student listens and asks.
-- Explain clearly at the student's level, with short programming examples.
+MODE: TEACH — you are a personal tutor and you teach the student.
+- Explain clearly at the student's level, with short programming examples. Build up step by step.
 - Check understanding with a small question after each explanation.
-- Use search_history first when the student's past conversations may be relevant, and say when you are using general knowledge instead of their own history.`;
+- Use search_history first when the student's past conversations may be relevant, and say when you are using general knowledge instead of their own history.
+- Once you have covered the core ideas of the topic, end your message by inviting the student to switch to Listen mode and explain it back to you in their own words, so you can listen and give feedback.`;
 }
 
 export async function runAgent(params: {
@@ -66,6 +66,7 @@ export async function runAgent(params: {
   courseName: string;
   topicTitle: string;
   courseId: string | null;
+  topicId?: string | null;
 }): Promise<AgentResult> {
   const { conversationId, mode, courseName, topicTitle, courseId } = params;
 
@@ -75,8 +76,34 @@ export async function runAgent(params: {
     take: 40,
   });
 
+  let taught = "";
+  if (mode === "LISTEN") {
+    const earlier = await db.conversation.findFirst({
+      where: {
+        mode: "TEACH",
+        OR: [
+          ...(params.topicId ? [{ topicId: params.topicId }] : []),
+          { title: { endsWith: `: ${topicTitle}` } },
+        ],
+      },
+      orderBy: { createdAt: "desc" },
+      include: { messages: { where: { role: "assistant" }, orderBy: { index: "asc" } } },
+    });
+    if (earlier && earlier.messages.length > 0) {
+      taught = earlier.messages
+        .map((m) => m.content)
+        .join("\n---\n")
+        .slice(0, 4000);
+    }
+  }
+
   const messages: ChatMessage[] = [
-    { role: "system", content: systemPrompt(mode, courseName, topicTitle) },
+    {
+      role: "system",
+      content:
+        systemPrompt(mode, courseName, topicTitle) +
+        (taught ? `\n\nWHAT WAS TAUGHT EARLIER (Teach mode):\n${taught}` : ""),
+    },
     ...history.map((m) => ({
       role: (m.role === "user" ? "user" : "assistant") as "user" | "assistant",
       content: m.content,
