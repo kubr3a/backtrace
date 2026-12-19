@@ -1,0 +1,97 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Course {
+  id            String         @id @default(cuid())
+  code          String?
+  name          String
+  createdAt     DateTime       @default(now())
+  topics        Topic[]
+  conversations Conversation[]
+  notes         Note[]
+}
+
+model Topic {
+  id             String          @id @default(cuid())
+  title          String
+  courseId       String
+  course         Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  conversations  Conversation[]
+  notes          Note[]
+  misconceptions Misconception[]
+}
+
+model Conversation {
+  id           String    @id @default(cuid())
+  title        String
+  source       String // IMPORTED | SESSION
+  mode         String? // TEACH_ME | TEACH_BACK
+  summary      String?
+  courseId     String?
+  course       Course?   @relation(fields: [courseId], references: [id])
+  topicId      String?
+  topic        Topic?    @relation(fields: [topicId], references: [id])
+  originalDate DateTime?
+  createdAt    DateTime  @default(now())
+  messages     Message[]
+  notes        Note[]
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           String // user | assistant
+  content        String
+  index          Int
+  createdAt      DateTime     @default(now())
+}
+
+model Note {
+  id             String        @id @default(cuid())
+  title          String
+  markdown       String
+  courseId       String?
+  course         Course?       @relation(fields: [courseId], references: [id])
+  topicId        String?
+  topic          Topic?        @relation(fields: [topicId], references: [id])
+  conversationId String?
+  conversation   Conversation? @relation(fields: [conversationId], references: [id])
+  notionPageId   String?
+  syncedAt       DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+}
+
+model Misconception {
+  id          String   @id @default(cuid())
+  description String
+  evidence    String
+  status      String   @default("OPEN") // OPEN | RESOLVED
+  topicId     String?
+  topic       Topic?   @relation(fields: [topicId], references: [id])
+  createdAt   DateTime @default(now())
+}
+
+model AgentAction {
+  id             String   @id @default(cuid())
+  conversationId String?
+  toolName       String
+  summary        String
+  createdAt      DateTime @default(now())
+}
+
+model StudyPlanItem {
+  id        String   @id @default(cuid())
+  date      DateTime
+  title     String
+  reason    String
+  done      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}

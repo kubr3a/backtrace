@@ -1,0 +1,46 @@
+[
+  {
+    "title": "Java polymorphism confusion",
+    "create_time": 1764585600,
+    "mapping": {
+      "a1": { "message": { "author": { "role": "user" }, "content": { "content_type": "text", "parts": ["Animal a = new Dog(); a.sound(); bu kod ne yazdırır? Dog'un sound metodu 'Woof' yazıyor"] }, "create_time": 1764585600 }, "parent": null, "children": ["a2"] },
+      "a2": { "message": { "author": { "role": "assistant" }, "content": { "content_type": "text", "parts": ["Bu kod 'Woof' yazdırır. Java'da dynamic method dispatch sayesinde çağrılan metot, referans tipine (Animal) değil nesnenin gerçek tipine (Dog) göre çalışma zamanında belirlenir. Buna runtime polymorphism denir."] }, "create_time": 1764585660 }, "parent": "a1", "children": ["a3"] },
+      "a3": { "message": { "author": { "role": "user" }, "content": { "content_type": "text", "parts": ["ama a Animal tipinde oldugu icin Animal'in metodu calismasi gerekmez mi? compiler Animal'a bakiyor sonucta"] }, "create_time": 1764585720 }, "parent": "a2", "children": ["a4"] },
+      "a4": { "message": { "author": { "role": "assistant" }, "content": { "content_type": "text", "parts": ["Derleyici Animal tipine yalnızca metodun VAR OLUP OLMADIĞINI kontrol etmek için bakar (compile-time check). Hangi implementasyonun çalışacağı ise runtime'da nesnenin heap'teki gerçek tipine göre vtable üzerinden belirlenir. Referans tipi ile nesne tipi ayrımı bu konunun anahtarıdır."] }, "create_time": 1764585780 }, "parent": "a3", "children": [] }
+    }
+  },
+  {
+    "title": "Linked list vs array",
+    "create_time": 1764240000,
+    "mapping": {
+      "b1": { "message": { "author": { "role": "user" }, "content": { "content_type": "text", "parts": ["linked list ile array arasindaki farki anlat, hangi durumda hangisi daha iyi"] }, "create_time": 1764240000 }, "parent": null, "children": ["b2"] },
+      "b2": { "message": { "author": { "role": "assistant" }, "content": { "content_type": "text", "parts": ["Array bellekte ardışık yer kaplar: index ile erişim O(1), ortaya ekleme O(n). Linked list düğümlerden oluşur: başa ekleme O(1), erişim O(n). Rastgele erişim çoksa array, sık ekleme/silme varsa linked list tercih edilir. Cache locality nedeniyle pratikte array çoğu zaman daha hızlıdır."] }, "create_time": 1764240060 }, "parent": "b1", "children": ["b3"] },
+      "b3": { "message": { "author": { "role": "user" }, "content": { "content_type": "text", "parts": ["doubly linked list'te tail'den silme neden O(1)?"] }, "create_time": 1764240120 }, "parent": "b2", "children": ["b4"] },
+      "b4": { "message": { "author": { "role": "assistant" }, "content": { "content_type": "text", "parts": ["Çünkü tail pointer'ı ve her düğümde prev pointer'ı vardır: tail.prev'e O(1)'de ulaşıp bağlantıları güncellersiniz. Singly linked list'te ise sondan bir önceki düğümü bulmak için baştan yürümek gerekir, bu yüzden O(n)'dir."] }, "create_time": 1764240180 }, "parent": "b3", "children": [] }
+    }
+  },
+  {
+    "title": "Deadlock conditions",
+    "create_time": 1763980800,
+    "mapping": {
+      "c1": { "message": { "author": { "role": "user" }, "content": { "content_type": "text", "parts": ["What are the four Coffman conditions for deadlock? OS midterm icin calisiyorum"] }, "create_time": 1763980800 }, "parent": null, "children": ["c2"] },
+      "c2": { "message": { "author": { "role": "assistant" }, "content": { "content_type": "text", "parts": ["1) Mutual exclusion — a resource is held non-sharably. 2) Hold and wait — a process holds one resource while waiting for another. 3) No preemption — resources cannot be forcibly taken. 4) Circular wait — a cycle of processes each waiting for the next one's resource. All four must hold simultaneously; breaking any one prevents deadlock."] }, "create_time": 1763980860 }, "parent": "c1", "children": [] }
+    }
+  },
+  {
+    "title": "C pointers hotel analogy",
+    "create_time": 1763721600,
+    "mapping": {
+      "d1": { "message": { "author": { "role": "user" }, "content": { "content_type": "text", "parts": ["pointerlari bir turlu anlayamiyorum, basit bir benzetmeyle anlatir misin"] }, "create_time": 1763721600 }, "parent": null, "children": ["d2"] },
+      "d2": { "message": { "author": { "role": "assistant" }, "content": { "content_type": "text", "parts": ["Belleği bir otel gibi düşün: her oda bir bellek hücresi, oda numarası ise adres. Pointer, üzerinde oda numarası yazan bir kağıttır — odanın kendisi değil. int *p = &x; demek 'x'in oda numarasını kağıda yaz' demektir. *p ile kağıttaki numaraya gidip odanın içindekine bakarsın (dereference). Dangling pointer ise boşaltılmış bir odanın numarasını taşıyan kağıttır: oda artık başkasına verilmiş olabilir."] }, "create_time": 1763721660 }, "parent": "d1", "children": [] }
+    }
+  },
+  {
+    "title": "Dinner ideas",
+    "create_time": 1763462400,
+    "mapping": {
+      "e1": { "message": { "author": { "role": "user" }, "content": { "content_type": "text", "parts": ["aksam yemegi icin pratik bir tarif onerir misin"] }, "create_time": 1763462400 }, "parent": null, "children": ["e2"] },
+      "e2": { "message": { "author": { "role": "assistant" }, "content": { "content_type": "text", "parts": ["Menemen hem hızlı hem pratiktir: domates, biber, yumurta ve 15 dakika yeterli."] }, "create_time": 1763462460 }, "parent": "e1", "children": [] }
+    }
+  }
+]
