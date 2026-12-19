@@ -31,7 +31,7 @@ model Conversation {
   id           String    @id @default(cuid())
   title        String
   source       String // IMPORTED | SESSION
-  mode         String? // TEACH_ME | TEACH_BACK
+  mode         String? // TEACH_ME | TEACH_BACK | SOLVE
   summary      String?
   courseId     String?
   course       Course?   @relation(fields: [courseId], references: [id])

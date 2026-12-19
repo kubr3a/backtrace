@@ -16,8 +16,40 @@ type Course = { id: string; name: string; topics: { id: string; title: string }[
 type ChatMsg = { role: "user" | "assistant"; content: string };
 type Action = { toolName: string; summary: string };
 
+type Mode = "TEACH_ME" | "TEACH_BACK" | "SOLVE";
+
+const MODES: Record<
+  Mode,
+  { label: string; cat: string; title: string; blurb: string; placeholder: (t: string) => string }
+> = {
+  TEACH_ME: {
+    label: "Listen",
+    cat: "/cats/listen.jpg",
+    title: "Listen mode",
+    blurb:
+      "I'm all ears and ready to explain. Pick a topic and ask anything. I'll use your own learning history when it helps.",
+    placeholder: (t) => `Ask about ${t}…`,
+  },
+  TEACH_BACK: {
+    label: "Teach",
+    cat: "/cats/teach.jpg",
+    title: "Teach mode",
+    blurb:
+      "You're the teacher now, I'm your curious student. Explain the topic in your own words and I'll ask the tricky questions.",
+    placeholder: (t) => `Explain ${t} in your own words…`,
+  },
+  SOLVE: {
+    label: "Solve",
+    cat: "/cats/solve.jpg",
+    title: "Solve mode",
+    blurb:
+      "Let's work through it together. I'll give you one exercise at a time and hint instead of spoiling the answer.",
+    placeholder: (t) => `Your answer or next step on ${t}…`,
+  },
+};
+
 export function StudioClient({ courses }: { courses: Course[] }) {
-  const [mode, setMode] = useState<"TEACH_ME" | "TEACH_BACK">("TEACH_BACK");
+  const [mode, setMode] = useState<Mode>("TEACH_BACK");
   const [courseId, setCourseId] = useState<string | null>(courses[0]?.id ?? null);
   const course = courses.find((c) => c.id === courseId) ?? null;
   const [topicId, setTopicId] = useState<string | null>(null);
@@ -101,17 +133,21 @@ export function StudioClient({ courses }: { courses: Course[] }) {
         <header className="pb-4 border-b border-line">
           <h1 className="text-xl font-semibold tracking-tight">Learning Studio</h1>
           <div className="flex flex-wrap items-center gap-2 mt-3">
-            <div className="flex rounded-lg border border-line overflow-hidden text-sm">
-              {(["TEACH_BACK", "TEACH_ME"] as const).map((m) => (
+            <div className="flex gap-2">
+              {(["TEACH_ME", "TEACH_BACK", "SOLVE"] as const).map((m) => (
                 <button
                   key={m}
                   disabled={started}
                   onClick={() => setMode(m)}
-                  className={`px-3 py-1.5 disabled:opacity-60 ${
-                    mode === m ? "bg-accent text-white font-medium" : "bg-surface text-ink-soft"
+                  className={`flex items-center gap-2 rounded-full border pl-1 pr-3.5 py-1 text-sm transition-colors disabled:opacity-60 ${
+                    mode === m
+                      ? "bg-accent text-white border-accent font-semibold"
+                      : "bg-surface text-ink-soft border-line hover:bg-accent-soft/60"
                   }`}
                 >
-                  {m === "TEACH_BACK" ? "Teach Back" : "Teach Me"}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={MODES[m].cat} alt="" className="h-7 w-7 rounded-full object-cover" />
+                  {MODES[m].label}
                 </button>
               ))}
             </div>
@@ -176,38 +212,46 @@ export function StudioClient({ courses }: { courses: Course[] }) {
 
         <div className="flex-1 overflow-y-auto py-4 space-y-3">
           {!started && (
-            <div className="rounded-xl border border-line bg-surface p-6 text-sm text-ink-soft max-w-lg">
-              {mode === "TEACH_BACK" ? (
-                <>
-                  <div className="font-medium text-ink mb-1">Teach Back mode</div>
-                  You are the teacher — the AI is your curious student. Pick a topic and start by
-                  explaining it in your own words. It will challenge your reasoning and spot
-                  misconceptions.
-                </>
-              ) : (
-                <>
-                  <div className="font-medium text-ink mb-1">Teach Me mode</div>
-                  Pick a topic and ask anything. The tutor uses your own learning history when
-                  relevant.
-                </>
-              )}
+            <div className="cozy-card p-5 text-sm text-ink-soft max-w-xl flex items-center gap-5">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={MODES[mode].cat}
+                alt=""
+                className="h-36 w-36 shrink-0 rounded-3xl object-cover border-4 border-accent-soft"
+              />
+              <div>
+                <div className="font-bold text-ink text-base mb-1">{MODES[mode].title}</div>
+                {MODES[mode].blurb}
+              </div>
             </div>
           )}
           {messages.map((m, i) => (
             <div
               key={i}
-              className={`rounded-xl p-4 text-sm max-w-2xl ${
-                m.role === "user"
-                  ? "bg-accent-soft/60 ml-auto"
-                  : "bg-surface border border-line"
-              }`}
+              className={`flex items-start gap-2.5 max-w-2xl ${m.role === "user" ? "ml-auto" : ""}`}
             >
-              {m.role === "assistant" ? <Markdown content={m.content} /> : <span className="whitespace-pre-wrap">{m.content}</span>}
+              {m.role === "assistant" && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={MODES[mode].cat}
+                  alt=""
+                  className="h-9 w-9 shrink-0 rounded-full object-cover border-2 border-accent-soft"
+                />
+              )}
+              <div
+                className={`rounded-2xl p-4 text-sm ${
+                  m.role === "user"
+                    ? "bg-accent-soft text-ink"
+                    : "bg-surface border border-line shadow-sm"
+                }`}
+              >
+                {m.role === "assistant" ? <Markdown content={m.content} /> : <span className="whitespace-pre-wrap">{m.content}</span>}
+              </div>
             </div>
           ))}
           {busy && (
             <div className="flex items-center gap-2 text-sm text-ink-soft">
-              <Loader2 className="animate-spin" size={14} /> The agent is thinking…
+              <Loader2 className="animate-spin" size={14} /> Hmm, thinking…
             </div>
           )}
           {error && <div className="text-sm text-warning">{error}</div>}
@@ -226,11 +270,7 @@ export function StudioClient({ courses }: { courses: Course[] }) {
             }}
             rows={2}
             placeholder={
-              topicTitle
-                ? mode === "TEACH_BACK"
-                  ? `Explain ${topicTitle} in your own words…`
-                  : `Ask about ${topicTitle}…`
-                : "Pick or type a topic first…"
+              topicTitle ? MODES[mode].placeholder(topicTitle) : "Pick or type a topic first…"
             }
             className="flex-1 rounded-lg border border-line bg-surface px-3 py-2.5 text-sm resize-none focus:outline-none focus:border-accent"
           />

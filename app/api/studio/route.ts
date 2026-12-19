@@ -5,7 +5,7 @@ import { runAgent } from "@/lib/agent";
 
 const bodySchema = z.object({
   conversationId: z.string().nullable(),
-  mode: z.enum(["TEACH_ME", "TEACH_BACK"]),
+  mode: z.enum(["TEACH_ME", "TEACH_BACK", "SOLVE"]),
   courseId: z.string().nullable(),
   topicId: z.string().nullable(),
   topicTitle: z.string().min(1),
@@ -20,7 +20,9 @@ export async function POST(req: NextRequest) {
     if (!conversationId) {
       const created = await db.conversation.create({
         data: {
-          title: `${body.mode === "TEACH_BACK" ? "Teach Back" : "Teach Me"}: ${body.topicTitle}`,
+          title: `${
+            { TEACH_BACK: "Teach Back", TEACH_ME: "Listen", SOLVE: "Solve" }[body.mode]
+          }: ${body.topicTitle}`,
           source: "SESSION",
           mode: body.mode,
           courseId: body.courseId,
