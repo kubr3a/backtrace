@@ -1,9 +1,9 @@
-# stack404 — Learn. Explain. Give Back.
+# Stack404 — Learn. Explain. Give Back.
 
-- **Takım Numarası:** Group X
-- **Takım Üyeleri:** Ad Soyad, Ad Soyad, Ad Soyad
-- **Canlı Uygulama URL:** http://groupX.gdgoncampusyu.com
-- **Sunum / Slayt Linki (varsa):** ...
+- **Takım Numarası:** Group 3
+- **Takım Üyeleri:** Özge AYGÜL, Nisa TOPÇU, Kübra ALTUĞ
+- **Canlı Uygulama URL:** http://group3.gdgoncampusyu.com
+- **Sunum / Slayt Linki (varsa):** —
 
 ## Test / Demo Hesabı
 
@@ -16,7 +16,7 @@ dağınık, aranamaz ve sınav döneminde kayboluyor. stack404, ChatGPT export'u
 konulara otomatik ayırır, aranabilir hale getirir, sınava hazır notlara (Notion senkronlu) dönüştürür ve öğrencinin
 konuyu agent'a geri anlatarak (Feynman tekniği) eksiklerini tespit etmesini sağlar.
 
-**Özellikler:** Import (otomatik ders/konu sınıflandırma) · Akıllı arama · Smart Notes + Notion sync ·
+**Özellikler:** Import (ChatGPT export .zip/.json ile otomatik ders/konu sınıflandırma; syllabus PDF/görselinden ders, konu ve sınav/ödev tarihlerini çıkarma) · Akıllı arama · Smart Notes + Notion sync ·
 Learning Studio (Listen / Teach / Solve) · Sınav takvimi ve uyarı · Agent Activity paneli ·
 Give Back (açıkça demo olarak işaretli sosyal etki modeli; gerçek ödeme yok).
 
@@ -82,4 +82,4 @@ Anahtarları doğrulamak için: `npx tsx scripts/smoke.ts`. Docker ile: `docker 
 - Notion senkronu yeniden senkronda sayfa içeriğini değiştirir (blok düzeyinde diff kapsam dışı).
 - Akıllı arama sorgu başına en son 200 sohbeti sıralar.
 - Import varsayılan olarak ilk 40 sohbeti sınıflandırır.
-- Give Back etki sayıları ve yemek kredileri açıkça demo simülasyonudur.
+- Give Back sayfasındaki üyelik fiyatları ve yemek kredileri demo simülasyonudur; gerçek ödeme veya sipariş yoktur.
